@@ -14,7 +14,32 @@
 
   // 모바일·태블릿 메뉴
   const toggle = $('menu-toggle'), nav = $('site-nav');
+  // 대분류는 한 번에 하나만 펼친다. pinned: 클릭으로 연 메뉴는 마우스가 벗어나도 유지
+  const groups = Array.from(nav.querySelectorAll('.nav-group'));
+  const desktop = window.matchMedia('(min-width: 1024px)');
+  let pinned = false, closeTimer = 0;
+  const openGroup = (group, pin) => {
+    clearTimeout(closeTimer);
+    pinned = Boolean(group && pin);
+    groups.forEach((g) => {
+      g.classList.toggle('open', g === group);
+      g.querySelector('.nav-top').setAttribute('aria-expanded', String(g === group));
+    });
+  };
+  groups.forEach((g) => {
+    const isOpen = () => g.classList.contains('open');
+    g.querySelector('.nav-top').addEventListener('click', () => { if (isOpen() && pinned) openGroup(null); else openGroup(g, true); });
+    g.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || !desktop.matches) return;
+      if (isOpen()) clearTimeout(closeTimer); else openGroup(g, false);
+    });
+    g.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse' && desktop.matches && isOpen() && !pinned) closeTimer = setTimeout(() => openGroup(null), 160);
+    });
+    g.addEventListener('focusout', (e) => { if (desktop.matches && isOpen() && e.relatedTarget && !g.contains(e.relatedTarget)) openGroup(null); });
+  });
   const setMenu = (open) => {
+    openGroup(null);
     header.classList.toggle('menu-open', open);
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
@@ -22,8 +47,14 @@
   const menuOpen = () => header.classList.contains('menu-open');
   toggle.addEventListener('click', () => setMenu(!menuOpen()));
   nav.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', (e) => {
+    const group = groups.find((g) => g.classList.contains('open'));
+    if (e.key !== 'Escape' || menuOpen() || !group) return;
+    if (group.contains(document.activeElement)) group.querySelector('.nav-top').focus();
+    openGroup(null);
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen()) { setMenu(false); toggle.focus(); } });
-  document.addEventListener('click', (e) => { if (menuOpen() && !header.contains(e.target)) setMenu(false); });
+  document.addEventListener('click', (e) => { if (menuOpen() && !header.contains(e.target)) setMenu(false); else if (desktop.matches && !e.target.closest('.nav-group')) openGroup(null); });
 
   // 현재 보고 있는 영역을 상단 메뉴와 하단 메뉴에 표시
   const topLinks = Array.from(nav.querySelectorAll('a[href^="#"]'));
@@ -31,6 +62,7 @@
   const mark = (id) => {
     const top = topLinks.find((a) => a.hash === '#' + id);
     if (top || id === 'home') topLinks.forEach((a) => a.classList.toggle('active', a === top));
+    if (top || id === 'home') groups.forEach((g) => g.querySelector('.nav-top').classList.toggle('active', g.contains(top || null)));
     const bottom = bottomLinks.find((a) => a.dataset.spy.split(' ').includes(id));
     if (bottom) bottomLinks.forEach((a) => {
       a.classList.toggle('active', a === bottom);
