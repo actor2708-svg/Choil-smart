@@ -14,8 +14,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <!-- 글꼴 서버가 늦거나 막혀도 화면이 먼저 뜨도록 비동기로 불러옵니다. -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="assets/home.css?v=20261222r1">
+  <link rel="stylesheet" href="assets/home.css?v=20261222r2">
   <link rel="stylesheet" href="assets/factory.css?v=20261222f1">
+  <link rel="stylesheet" href="assets/career-quiz.css?v=20261222q1">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -51,7 +52,7 @@
         <img src="assets/icons/choil-mark.png" alt="" width="42" height="42"><span><b>조일고등학교</b><small>스마트기술과</small></span>
       </a>
       <nav class="site-nav" id="site-nav" aria-label="주 메뉴">
-        <a href="#about">학과 소개</a><a href="#future">미래기술</a><a href="#smart-factory">공장 체험</a><a href="#curriculum">교육과정</a><a href="#career-explorer">진로</a><a href="#achievements">학생 성과</a><a href="#gallery">활동사진</a><a href="#admission">입학안내</a><a href="#faq">FAQ·Q&amp;A</a><a href="#location">오시는 길</a>
+        <a href="#about">학과 소개</a><a href="#future">미래기술</a><a href="#smart-factory">공장 체험</a><a href="#curriculum">교육과정</a><a href="#career-quiz">진로 테스트</a><a href="#career-explorer">진로</a><a href="#achievements">학생 성과</a><a href="#gallery">활동사진</a><a href="#admission">입학안내</a><a href="#faq">FAQ·Q&amp;A</a><a href="#location">오시는 길</a>
         <a class="nav-admin" href="admin.html">관리자</a>
       </nav>
       <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="메뉴 열기"><svg class="ic when-closed" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic when-open" aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -262,6 +263,27 @@
       </div>
     </section>
 
+    <!-- 흥미 탐색 활동: career-quiz.css + career-quiz.js 만 사용하며 응답을 저장하거나 서버로 보내지 않습니다. -->
+    <section class="section quiz-section" id="career-quiz" aria-labelledby="quiz-title">
+      <div class="wrap">
+        <div class="section-head reveal"><h2 id="quiz-title">30초 만에 알아보는<br>나의 미래 기술 진로</h2><p>중학교 3학년을 위한 다섯 가지 질문입니다. 고른 답을 바탕으로 어울리는 기술 진로를 추천합니다.</p></div>
+        <div class="quiz reveal" id="quiz" data-view="intro">
+          <div class="quiz-intro">
+            <div><h3>정답은 없어요. 끌리는 대로 골라 보세요.</h3>
+              <p>전문적인 적성검사가 아니라 나의 흥미를 가볍게 살펴보는 활동입니다. 이름이나 연락처를 묻지 않고, 응답과 결과를 저장하거나 전송하지 않습니다.</p>
+              <button type="button" class="btn btn-green" data-act="start">테스트 시작하기 <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              <noscript><p>이 활동은 자바스크립트를 켜야 이용할 수 있습니다. 아래 진로 안내를 바로 살펴보세요.</p></noscript></div>
+            <ul aria-label="추천 유형 4가지">
+              <li><svg class="ic" aria-hidden="true"><use href="#i-auto"/></svg>자동화 엔지니어형</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-wafer"/></svg>반도체·첨단산업 기술인형</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>군특성화·국방 기술인형</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg>대학 진학·연구개발형</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section career" id="career-explorer" aria-labelledby="career-title">
       <div class="wrap">
         <div class="career-top reveal"><h2 id="career-title">어떤 분야에<br>마음이 끌리나요?</h2><p>관심 있는 진로를 선택해 보세요. 방향에 따라 집중해 볼 내용을 안내합니다.</p></div>
@@ -291,9 +313,9 @@
           <li><b>진로 준비</b><p>희망 분야의 모집요강과 채용·선발 요건을 확인하고 지원을 준비합니다.</p></li>
         </ol>
         <div class="branches reveal">
-          <article><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><h3>대학 진학</h3><p>기계공학, 메카트로닉스, 로봇공학, 스마트제조 등 관련 학과로 전공을 이어 갑니다. 취업 후 진학하는 선취업 후진학 제도도 함께 살펴봅니다.</p></article>
-          <article><svg class="ic" aria-hidden="true"><use href="#i-wafer"/></svg><h3>첨단산업 취업</h3><p>자동화 공정과 장비, 반도체 제조·품질 분야의 직무를 이해하고 관련 대기업·중견기업 취업을 준비합니다.</p></article>
-          <article><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><h3>군특성화 · K-방산</h3><p>군 특성화 교육을 바탕으로 전문기술병과 기술 부사관에 지원하고, 복무 이후에는 장기복무·취업·진학을 탐색합니다.</p></article>
+          <article data-branch="university"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg><h3>대학 진학</h3><p>기계공학, 메카트로닉스, 로봇공학, 스마트제조 등 관련 학과로 전공을 이어 갑니다. 취업 후 진학하는 선취업 후진학 제도도 함께 살펴봅니다.</p></article>
+          <article data-branch="industry"><svg class="ic" aria-hidden="true"><use href="#i-wafer"/></svg><h3>첨단산업 취업</h3><p>자동화 공정과 장비, 반도체 제조·품질 분야의 직무를 이해하고 관련 대기업·중견기업 취업을 준비합니다.</p></article>
+          <article data-branch="military"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><h3>군특성화 · K-방산</h3><p>군 특성화 교육을 바탕으로 전문기술병과 기술 부사관에 지원하고, 복무 이후에는 장기복무·취업·진학을 탐색합니다.</p></article>
         </div>
         <details class="military">
           <summary><span>군 특성화반 과정 자세히 보기</span><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
@@ -436,7 +458,7 @@
 
   <nav class="bottom-nav" id="bottom-nav" aria-label="모바일 빠른 메뉴">
     <a href="#home" class="active" data-spy="home about future smart-factory curriculum"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>홈</span></a>
-    <a href="#career-explorer" data-spy="career-explorer pathways achievements"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg><span>진로 찾기</span></a>
+    <a href="#career-explorer" data-spy="career-quiz career-explorer pathways achievements"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg><span>진로 찾기</span></a>
     <a href="#gallery" data-spy="gallery videos"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span>활동사진</span></a>
     <a href="#admission" data-spy="admission ppt-materials faq qna location"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>입학문의</span></a>
   </nav>
@@ -454,6 +476,7 @@
   <script src="assets/refresh.js?v=20261106r2" defer></script>
   <script src="assets/home.js?v=20261222r1" defer></script>
   <script src="assets/factory.js?v=20261222f1" defer></script>
+  <script src="assets/career-quiz.js?v=20261222q1" defer></script>
   <script src="assets/visitors.js?v=20261106v1" defer></script>
   <script src="assets/qna.js?v=20261110q1" defer></script>
 </body>

@@ -384,6 +384,7 @@ details[open]>summary>.ic{transform:rotate(45deg)}
   .cases{grid-template-columns:1fr}
   .case-photo{aspect-ratio:3/2}
 }
+@media(min-width:1024px) and (max-width:1099px){.site-nav a{padding:12px 6px}}
 @media(max-width:1023px){
   :root{--head:66px}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
