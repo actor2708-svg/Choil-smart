@@ -1,0 +1,85 @@
+/* '30초 만에 알아보는 나의 미래 기술 진로' 전용 스타일 (색상 변수·버튼은 home.css) */
+.quiz{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.quiz [data-focus]:focus{outline:none}
+.quiz-intro{display:grid;grid-template-columns:1.25fr 1fr;gap:36px 72px;align-items:center;padding:clamp(28px,4.4vw,60px)}
+.quiz-intro h3{font-size:clamp(23px,2.6vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.35}
+.quiz-intro p{margin:14px 0 28px;color:var(--ink-2);max-width:540px;text-wrap:pretty}
+.quiz-intro li{display:flex;align-items:center;gap:16px;padding:17px 0;border-bottom:1px solid #C5D2DC;font-size:18px;font-weight:700;line-height:1.4}
+.quiz-intro li:first-child{border-top:1px solid #C5D2DC}
+.quiz-intro li .ic{width:30px;height:30px;stroke-width:1.25;color:var(--green)}
+
+/* 문항 */
+.quiz-bar{display:flex;align-items:center;gap:20px;padding:18px clamp(20px,4.4vw,60px);border-bottom:1px solid var(--line);background:#fff}
+.quiz-bar p{flex:none;font-size:16px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.quiz-bar b{font-size:20px;font-weight:800;color:var(--green)}
+.quiz-progress{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.quiz-progress i{display:block;height:100%;background:var(--green)}
+.quiz-step{padding:clamp(28px,4.4vw,56px) clamp(20px,4.4vw,60px) clamp(20px,2.4vw,30px);animation:fade .35s var(--ease)}
+.quiz-step h3{font-size:clamp(23px,2.6vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.35}
+.quiz-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:clamp(22px,3vw,36px) 0 18px}
+.quiz-options button{min-height:88px;padding:18px 24px;background:#fff;border:1px solid #AEBFCB;border-radius:var(--r);text-align:left;font-size:18px;font-weight:600;line-height:1.5;transition:background-color .2s,color .2s,border-color .2s}
+.quiz-options button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+@media(hover:hover){.quiz-options button:not([aria-pressed=true]):hover{border-color:var(--green);color:var(--green)}}
+.quiz-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;color:var(--ink-2)}
+.quiz-back{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:48px;padding-right:12px;font-weight:700;color:var(--ink)}
+.quiz-back .ic{width:20px;height:20px;stroke-width:2}
+.quiz-back:hover{color:var(--green)}
+
+/* 결과 */
+.quiz-result-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:clamp(24px,4.4vw,64px);padding:clamp(24px,3.4vw,44px) clamp(20px,4.4vw,60px);background:var(--navy);color:#fff;animation:fade .45s var(--ease)}
+.quiz-art{display:block;width:100%;height:auto}
+.quiz-label{color:var(--mint);font-weight:700}
+.quiz-result-copy h3{margin:6px 0 10px;font-size:clamp(28px,3.7vw,46px);font-weight:800;letter-spacing:-.035em;line-height:1.24}
+.quiz-line{font-size:clamp(17px,1.5vw,20px);color:#DCE6ED}
+.quiz-tie{margin-top:20px;padding-left:14px;border-left:3px solid var(--mint);font-size:15px;color:var(--on-navy);text-wrap:pretty}
+.quiz-tie b{color:#fff}
+.quiz-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:0 40px;padding:clamp(24px,3.4vw,44px) clamp(20px,4.4vw,60px) 0}
+.quiz-facts>div{padding:20px 0 30px;border-top:1px solid #C5D2DC}
+.quiz-facts .wide{grid-column:1/-1;display:grid;grid-template-columns:180px 1fr;gap:6px 40px;border-top:0;padding-top:0}
+.quiz-facts dt{color:var(--green);font-weight:800}
+.quiz-facts dd>p{font-size:18px;max-width:720px;text-wrap:pretty}
+.quiz-facts dd>ul:not(.quiz-tags){margin-top:8px}
+.quiz-facts dd>ul:not(.quiz-tags) li{padding:4px 0;font-weight:600;line-height:1.5}
+.quiz-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.quiz-tags li{padding:4px 12px;border-radius:4px;background:#DDEEE9;color:var(--green-deep);font-size:15px;font-weight:700}
+.quiz-end{padding:0 clamp(20px,4.4vw,60px) clamp(26px,3.4vw,44px)}
+.quiz-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:20px}
+.quiz-actions .text-link{min-height:48px;margin-left:12px;text-decoration:underline;text-underline-offset:4px}
+
+/* 유형별 그림 */
+.quiz-art *{stroke-linecap:round;stroke-linejoin:round}
+.a-navy{fill:var(--navy)}.a-deep{fill:#1B3F5C}.a-green{fill:#1C8A74}.a-mint{fill:var(--mint)}.a-blue{fill:var(--blue)}.a-dot{fill:#7F98AB}
+.a-line,.a-cut,.a-arm,.a-grip,.a-wave,.a-pins,.a-grid,.a-draw,.a-tassel,.a-barrel{fill:none}
+.a-line{stroke:#47698A;stroke-width:3}.a-cut{stroke:var(--navy);stroke-width:4}
+.a-arm{stroke:#DCE6ED;stroke-width:24}.a-arm.thin{stroke-width:17}
+.a-grip{stroke:#DCE6ED;stroke-width:6}.a-wave{stroke:var(--mint);stroke-width:4}
+.a-pins{stroke:#DCE6ED;stroke-width:6}.a-die{fill:#BFDDFF}
+.a-shield{fill:none;stroke:#47698A;stroke-width:3}.a-barrel{stroke:#1C8A74;stroke-width:9}
+.a-track{fill:var(--navy);stroke:#DCE6ED;stroke-width:6}
+.a-grid{stroke:#2F5A7C;stroke-width:1.5}.a-draw{stroke:#DCE6ED;stroke-width:3}.a-tassel{stroke:var(--blue);stroke-width:4}
+
+/* 기존 로드맵에서 추천 갈래 표시 */
+.branches .recommended{background:var(--green-deep);box-shadow:inset 0 0 0 3px var(--mint);border-radius:var(--r)}
+.branches .branch-mark{color:var(--mint);font-weight:700;margin-bottom:6px}
+
+@media(max-width:1023px){
+  .quiz-intro{grid-template-columns:1fr}
+}
+@media(max-width:767px){
+  .quiz-section .quiz{margin:0 -20px;border-left:0;border-right:0;border-radius:0}
+  .quiz-intro{padding:30px 20px}
+  .quiz-intro .btn{width:100%}
+  .quiz-intro li{padding:13px 0;font-size:17px}
+  .quiz-bar{padding:12px 20px}
+  .quiz-options{grid-template-columns:1fr;gap:10px}
+  .quiz-options button{min-height:68px;padding:14px 18px;font-size:17px}
+  .quiz-foot{font-size:14px}
+  .quiz-result-top{grid-template-columns:1fr;gap:18px}
+  .quiz-art{max-width:320px;margin:0 auto}
+  .quiz-facts{grid-template-columns:1fr}
+  .quiz-facts .wide{grid-template-columns:1fr}
+  .quiz-facts>div{padding:18px 0 20px}
+  .quiz-facts dd>p{font-size:17px}
+  .quiz-actions .btn{width:100%}
+  .quiz-actions .text-link{margin:0 auto}
+}
