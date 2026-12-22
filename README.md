@@ -2,7 +2,7 @@
 
 ## 구조
 - `public/` — 정적 홈페이지 (index.html, admin.html, assets/). 배포 폴더.
-  - 홈: `index.html` + `assets/home.css`(디자인), `site.js`(콘텐츠 표시·팝업), `home.js`(메뉴·애니메이션), `refresh.js`(진로 탭), `qna.js`, `visitors.js`
+  - 홈: `index.html` + `assets/home.css`(디자인), `site.js`(콘텐츠 표시·팝업), `home.js`(메뉴·애니메이션), `factory.js`+`factory.css`(교육용 가상 공장 체험, 서버 미사용), `refresh.js`(진로 탭), `qna.js`, `visitors.js`
   - 관리자: `admin.html` + `assets/styles.css`, `admin.css`, `admin.js`, `admin-qna.js` (홈 디자인과 분리)
 - `docs/content-check.md` — 공식 근거 확인이 필요한 문구 목록
 - `netlify/functions/` — 서버 함수: `auth`(관리자 로그인), `content`(콘텐츠 JSON), `media`(사진·썸네일 파일)
