@@ -5,8 +5,11 @@
   const cloneData = (obj) => (typeof structuredClone === 'function' ? structuredClone(obj) : JSON.parse(JSON.stringify(obj)));
   const clearNode = (node) => { while (node.firstChild) node.removeChild(node.firstChild); };
   let content = cloneData(defaults);
-  let currentAlbum = 'all';
+  let currentAlbum = 'featured'; // featured(대표 6장) · all(전체) · 앨범 ID
+  let shownCount = 0;
   let visiblePhotos = [];
+  const FEATURED_COUNT = 6;
+  const PAGE_SIZE = 24;
   let photoIndex = 0;
   let previousFocus = null;
   const $ = (id) => document.getElementById(id);
@@ -16,14 +19,40 @@
     if (text !== undefined) node.textContent = String(text);
     return node;
   };
+  const LIVE_ORIGIN = 'https://choil-smart.netlify.app';
+  const icon = (name) => {
+    const NS='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','ic');svg.setAttribute('aria-hidden','true');
+    const use=document.createElementNS(NS,'use');use.setAttribute('href','#i-'+name);svg.append(use);return svg;
+  };
   const safeURL = (value) => {
     if (typeof value !== 'string') return '';
     const v = value.trim();
     if (/^(assets\/|\.\/assets\/)/.test(v) && !v.includes('..')) return v;
     if (/^\/\.netlify\/functions\/media\?id=[0-9a-f-]{36}$/i.test(v)) return v;
+    // 내장 스냅샷(initial.js)에는 지금은 닫힌 옛 사이트의 사진 주소가 들어 있다.
+    // 같은 ID의 사진이 현재 운영 사이트에 있으므로 화면에 표시할 때만 주소를 바꾼다. (저장 데이터는 변경하지 않음)
+    const legacy = v.match(/^https:\/\/celadon-belekoy-3846bb\.netlify\.app(\/\.netlify\/functions\/media\?id=[0-9a-f-]{36})$/i);
+    if (legacy) return LIVE_ORIGIN + legacy[1];
     try {const u=new URL(v);if(u.protocol==='https:') return u.href;}catch(e){}
     return '';
   };
+  // 목록에는 Netlify 이미지 변환으로 만든 작은 썸네일만 요청하고, 원본은 사진을 크게 열 때만 불러온다.
+  const thumbURL = (url, width) => {
+    const m = url.match(/^(https:\/\/choil-smart\.netlify\.app)?(\/\.netlify\/functions\/media\?id=[0-9a-f-]{36})$/i);
+    const path = m ? m[2] : /^(\.\/)?assets\//.test(url) ? '/' + url.replace(/^\.\//, '') : '';
+    return path ? ((m && m[1]) || '') + '/.netlify/images?url=' + encodeURIComponent(path) + '&w=' + width + '&q=72' : url;
+  };
+  function thumb(value, alt, width){
+    const full=safeURL(value);if(!full)return null;
+    const img=make('img');img.alt=alt;img.loading='lazy';img.decoding='async';
+    const small=thumbURL(full,width);
+    // 세로 사진은 인물이 잘리지 않도록 전체를 보여준다.
+    img.addEventListener('load',()=>{img.classList.add('loaded');if(img.naturalHeight>img.naturalWidth)img.classList.add('tall');});
+    // 썸네일 변환을 쓸 수 없는 환경이면 원본으로 한 번만 다시 시도한다.
+    img.addEventListener('error',()=>{if(small!==full&&!img.dataset.retried){img.dataset.retried='1';img.src=full;}else img.classList.add('failed');});
+    img.src=small;return img;
+  }
   // 유튜브 영상 ID: 영문자·숫자·하이픈(-)·밑줄(_) 11자
   // 지원 형식: youtube.com/watch?v=ID, youtu.be/ID, youtube.com/embed/ID, shorts/live, 영상 ID 단독
   const youtubeID = (value) => {
@@ -62,14 +91,14 @@
   function setFallback(url, label){
     const box=$('video-fallback');clearNode(box);
     if(!url){box.hidden=true;return;}
-    const a=make('a','video-fallback-link',label+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+    const a=make('a','video-fallback-link',label);a.append(icon('out'));a.href=url;a.target='_blank';a.rel='noopener noreferrer';
     box.append(a);box.hidden=false;
   }
   function showVideoError(message, url, label){
     const frame=$('video-frame');clearNode(frame);
     const panel=make('div','video-error');panel.setAttribute('role','alert');
     panel.append(make('strong','','영상을 재생할 수 없습니다'),make('p','',message));
-    if(url){const a=make('a','video-fallback-link',label+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);}
+    if(url){const a=make('a','video-fallback-link',label);a.append(icon('out'));a.href=url;a.target='_blank';a.rel='noopener noreferrer';panel.append(a);}
     frame.append(panel);
   }
   window.addEventListener('message',(e)=>{
@@ -93,34 +122,32 @@
   }
   function loadSite(){
     const s=content.site||{};
-    // 새 홍보 방향: 이전 기본 문구만 최신 안내로 보여주며, 관리자가 직접 저장한 다른 문구는 변경하지 않는다.
-    const legacyHero='군특성화와 스마트기술을 함께 준비하는 곳. 조일고등학교 스마트기술과의 이야기를 만나보세요.';
-    const legacyAdmission='군특성화와 자동화 설비, 반도체·스마트기술 분야를 준비하는 스마트기술과입니다. 모집 일정과 자세한 전형은 학교 공지사항을 확인해 주세요.';
-    const heroText=s.heroDescription||defaults.site.heroDescription;
-    const admissionText=s.admissionBody||defaults.site.admissionBody;
-    $('hero-description').textContent=heroText===legacyHero?defaults.site.heroDescription:heroText;
+    // 관리자가 저장한 문구를 항상 우선하고, 값이 비어 있을 때만 기본 문구를 쓴다.
+    // 가운뎃점(·)이 줄 맨 앞에 오지 않도록 화면에서만 붙임 문자(U+2060)를 넣는다.
+    const tidy=(t)=>String(t||'').replace(/·/g,'\u2060·');
+    $('hero-description').textContent=tidy(s.heroDescription||defaults.site.heroDescription);
     $('admission-title').textContent=s.admissionTitle||defaults.site.admissionTitle;
-    $('admission-body').textContent=admissionText===legacyAdmission?defaults.site.admissionBody:admissionText;
+    $('admission-body').textContent=tidy(s.admissionBody||defaults.site.admissionBody);
     const link=$('admission-link');const href=safeURL(s.admissionLink||'');
-    if(href){link.href=href;link.textContent=(s.admissionLinkText||'입학 안내 자세히 보기')+' ↗';link.classList.remove('hidden');}
+    if(href){link.href=href;link.textContent=s.admissionLinkText||'입학 안내 자세히 보기';link.append(icon('out'));link.classList.remove('hidden');}
     else link.classList.add('hidden');
     const phone=s.phone||'053-235-9095';
-    $('phone-link').textContent=phone;$('phone-link').href='tel:'+phone.replace(/\D/g,'');
-    $('footer-phone').textContent='☎ '+phone;$('footer-phone').href='tel:'+phone.replace(/\D/g,'');
+    const tel='tel:'+phone.replace(/\D/g,'');
+    document.querySelectorAll('[data-phone]').forEach(a=>{a.textContent=phone;a.href=tel;});
+    document.querySelectorAll('[data-phone-href]').forEach(a=>{a.href=tel;});
   }
   function drawVideos(){
     const grid=$('video-grid');clearNode(grid);
     const vids=content.videos||[];
-    if(!vids.length){grid.append(make('p','sub','등록된 홍보영상이 없습니다.'));return;}
-    vids.forEach((v,i)=>{
+    if(!vids.length){grid.append(make('p','empty-note','등록된 홍보영상이 없습니다.'));return;}
+    vids.forEach((v)=>{
       const b=make('button','vcard');b.type='button';b.setAttribute('aria-label',v.title+' 영상 재생');
-      const cover=make('div','poster');
-      const imgURL=safeURL(v.poster);if(imgURL){const img=make('img');img.src=imgURL;img.alt=v.title+' 영상 대표 사진';img.loading=i===0?'eager':'lazy';cover.append(img);}
-      cover.append(make('span','play','▶'));
+      const cover=make('span','poster');
+      const img=thumb(v.poster,'',640);if(img)cover.append(img);
+      const play=make('span','play');play.append(icon('play'));cover.append(play);
       if(v.duration)cover.append(make('span','duration',v.duration));
-      const info=make('div','cardbody');info.append(make('div','num','VIDEO '+String(i+1).padStart(2,'0')+' · '+(v.category||'SMART TECHNOLOGY')));
-      info.append(make('h3','',v.title),make('p','',v.description||''));
-      const watch=make('span','watch','영상 보기  ↗');info.append(watch);
+      const info=make('span','vinfo');info.append(make('strong','',v.title));
+      if(v.description)info.append(make('span','',v.description));
       b.append(cover,info);b.addEventListener('click',()=>openVideo(v,b));grid.append(b);
     });
   }
@@ -168,57 +195,88 @@
       setFallback(url,'원본 영상 열기');
     }
     $('video-dialog-title').textContent=video.title;
+    $('video-dialog-desc').textContent=video.description||'';
     openDialog('video-dialog',source);
     // 팝업을 화면에 표시한 뒤, 같은 클릭(사용자 동작) 안에서 재생 시작
     if(media){try{const playing=media.play();if(playing&&typeof playing.catch==='function')playing.catch(()=>{});}catch(err){}}
   }
   function allAlbumPhotos(albumId){return (content.photos||[]).filter(p=>albumId==='all'||p.albumId===albumId);}
+  // 최신 앨범부터 정렬 (관리자가 정한 앨범 안의 사진 순서는 그대로 유지)
+  function sortedAlbums(){return (content.albums||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));}
+  // 앨범 버튼에 쓸 짧은 연도. 같은 해 앨범이 여러 개면 번호를 붙인다.
+  function albumLabels(albums){
+    const year=(a)=>{const m=String(a.title||'').match(/20\d{2}/)||String(a.date||'').match(/^20\d{2}/);return m?m[0]:'';};
+    const seen={};
+    return albums.map(a=>{
+      const y=year(a);if(!y)return a.title.length>10?a.title.slice(0,10)+'…':a.title;
+      seen[y]=(seen[y]||0)+1;return seen[y]>1?y+' ('+seen[y]+')':y;
+    });
+  }
+  // 대표 사진: 앨범마다 관리자가 지정한 대표사진 → 부족하면 최신 앨범의 다음 사진으로 채운다.
+  function featuredPhotos(albums){
+    const picked=[];
+    albums.forEach(a=>{const ps=allAlbumPhotos(a.id);const c=ps.find(p=>p.id===a.coverPhotoId)||ps[0];if(c)picked.push(c);});
+    for(const a of albums){if(picked.length>=FEATURED_COUNT)break;for(const p of allAlbumPhotos(a.id)){if(picked.length>=FEATURED_COUNT)break;if(!picked.includes(p))picked.push(p);}}
+    return picked.slice(0,FEATURED_COUNT);
+  }
+  function photoButton(p,i,width){
+    const b=make('button','photo-card');b.type='button';b.setAttribute('aria-label',(p.caption||(i+1)+'번째 사진')+' 크게 보기');
+    const img=thumb(p.src,p.caption||'활동사진',width);if(img)b.append(img);
+    if(p.caption)b.append(make('span','photo-label',p.caption));
+    b.addEventListener('click',()=>openPhoto(i,b));return b;
+  }
+  function showAlbum(id){currentAlbum=id;shownCount=PAGE_SIZE;drawGallery();}
   function drawGallery(){
     const filter=$('album-filter');clearNode(filter);
-    const albums=content.albums||[];
-    if(currentAlbum!=='all'&&!albums.some(a=>a.id===currentAlbum))currentAlbum='all';
-    const button=(name,id)=>{const b=make('button',currentAlbum===id?'selected':'',name);b.type='button';b.setAttribute('aria-pressed',String(currentAlbum===id));b.addEventListener('click',()=>{currentAlbum=id;drawGallery();});return b;};
-    filter.append(button('전체 앨범','all'));
-    albums.forEach(a=>filter.append(button(a.title,a.id)));
     const target=$('gallery-content');clearNode(target);
+    const albums=sortedAlbums();
     const count=allAlbumPhotos('all').length;
-    $('gallery-count').textContent=count?`사진 ${count}장 · 앨범 ${albums.length}개`:'앨범 준비 중';
-    if(!albums.length){
-      const empty=make('div','gallery-empty');empty.append(make('span','empty-icon','▧'),make('h3','','활동사진을 준비하고 있습니다.'),make('p','','군특성화 활동, 실습, 현장체험 사진이 등록되면 이곳에서 앨범으로 볼 수 있습니다.'));
+    if(!albums.length||!count){
+      $('gallery-count').textContent='앨범 준비 중';
+      const empty=make('div','gallery-empty');empty.append(icon('image'),make('h3','','활동사진을 준비하고 있습니다.'),make('p','','군특성화 활동, 실습, 현장체험 사진이 등록되면 이곳에서 앨범으로 볼 수 있습니다.'));
       target.append(empty);return;
     }
-    if(currentAlbum==='all'){
-      const grid=make('div','album-grid');
-      albums.forEach(a=>{
-        const photos=allAlbumPhotos(a.id);
-        const card=make('button','album-card');card.type='button';card.setAttribute('aria-label',a.title+' 앨범 열기');
-        const cover=make('span','album-cover');
-        const picked=photos.find(p=>p.id===a.coverPhotoId)||photos[0];
-        if(picked){const img=make('img');img.src=safeURL(picked.src);img.alt=a.title+' 앨범 대표 사진';img.loading='lazy';cover.append(img);}
-        cover.append(make('span','album-count',photos.length+'장'));
-        const info=make('div','album-info');info.append(make('strong','',a.title),make('p','',a.description||'우리들의 활동 기록'));
-        if(a.date)info.append(make('small','',a.date));
-        card.append(cover,info);card.addEventListener('click',()=>{currentAlbum=a.id;drawGallery();$('gallery').scrollIntoView({behavior:'smooth'});});grid.append(card);
-      });target.append(grid);
-    } else {
-      const album=albums.find(a=>a.id===currentAlbum);
-      const back=make('button','album-back','← 전체 앨범');back.type='button';back.addEventListener('click',()=>{currentAlbum='all';drawGallery();});target.append(back);
-      const heading=make('h3','album-heading',album.title);heading.style.margin='0 0 16px';target.append(heading);
-      const photos=allAlbumPhotos(currentAlbum);visiblePhotos=photos;
-      if(!photos.length){target.append(make('p','sub','이 앨범에 아직 등록된 사진이 없습니다.'));return;}
-      const grid=make('div','photo-grid');photos.forEach((p,i)=>{
-        const b=make('button','photo-card');b.type='button';b.setAttribute('aria-label',p.caption||`${i+1}번째 사진 확대`);
-        const img=make('img');img.src=safeURL(p.src);img.alt=p.caption||album.title+' 활동사진';img.loading='lazy';b.append(img);
-        if(p.caption)b.append(make('span','photo-label',p.caption));b.addEventListener('click',()=>openPhoto(i,b));grid.append(b);
-      });target.append(grid);
+    if(!['featured','all'].includes(currentAlbum)&&!albums.some(a=>a.id===currentAlbum))currentAlbum='featured';
+    $('gallery-count').textContent='앨범 '+albums.length+'개에 담긴 활동사진 '+count+'장';
+    const labels=albumLabels(albums);
+    const pill=(name,id,full)=>{
+      const b=make('button',currentAlbum===id?'selected':'',name);b.type='button';b.setAttribute('aria-pressed',String(currentAlbum===id));
+      if(full)b.setAttribute('aria-label',full+' 앨범 보기');
+      b.addEventListener('click',()=>{showAlbum(id);const again=filter.querySelector('.selected');if(again){again.focus({preventScroll:true});again.scrollIntoView({block:'nearest',inline:'nearest'});}});
+      filter.append(b);
+    };
+    pill('대표 사진','featured');pill('전체','all');albums.forEach((a,i)=>pill(labels[i],a.id,a.title));
+
+    if(currentAlbum==='featured'){
+      visiblePhotos=featuredPhotos(albums);
+      const grid=make('div','mosaic');visiblePhotos.forEach((p,i)=>grid.append(photoButton(p,i,i===0?960:640)));
+      const more=make('button','btn btn-outline','활동사진 전체보기');more.type='button';more.append(icon('arrow'));
+      more.addEventListener('click',()=>{showAlbum('all');$('gallery').scrollIntoView();const sel=filter.querySelector('.selected');if(sel)sel.focus({preventScroll:true});});
+      const foot=make('div','gallery-more');foot.append(more);target.append(grid,foot);return;
     }
+    const album=albums.find(a=>a.id===currentAlbum);
+    visiblePhotos=album?allAlbumPhotos(album.id):albums.reduce((list,a)=>list.concat(allAlbumPhotos(a.id)),[]);
+    const head=make('div','album-head');head.append(make('h3','',album?album.title:'전체 활동사진'));
+    const desc=[album&&album.description,visiblePhotos.length+'장'].filter(Boolean).join(' · ');head.append(make('p','',desc));target.append(head);
+    if(!visiblePhotos.length){target.append(make('p','empty-note','이 앨범에 아직 등록된 사진이 없습니다.'));return;}
+    const grid=make('div','photo-grid');target.append(grid);
+    const foot=make('div','gallery-more');target.append(foot);
+    const fill=()=>{
+      for(let i=grid.children.length;i<Math.min(shownCount,visiblePhotos.length);i++)grid.append(photoButton(visiblePhotos[i],i,480));
+      clearNode(foot);const left=visiblePhotos.length-grid.children.length;
+      if(left>0){
+        const more=make('button','btn btn-outline','사진 더 보기 ('+left+'장 남음)');more.type='button';
+        more.addEventListener('click',()=>{const from=grid.children.length;shownCount+=PAGE_SIZE;fill();const next=grid.children[from];if(next)next.focus({preventScroll:true});});foot.append(more);
+      }
+    };
+    fill();
   }
   function openPhoto(index,source){photoIndex=index;openDialog('photo-dialog',source);renderPhoto();}
   function renderPhoto(){
     if(!visiblePhotos.length)return;
     photoIndex=(photoIndex+visiblePhotos.length)%visiblePhotos.length;
     const p=visiblePhotos[photoIndex];const a=(content.albums||[]).find(a=>a.id===p.albumId);
-    const img=$('photo-large');img.src=safeURL(p.src);img.alt=p.caption||'활동사진';
+    const img=$('photo-large');resetZoom();img.src=safeURL(p.src);img.alt=p.caption||'활동사진';
     $('photo-dialog-title').textContent=(a&&a.title)||'활동사진';
     $('photo-dialog-caption').textContent=[p.caption,p.date].filter(Boolean).join(' · ');
     $('photo-counter').textContent=`${photoIndex+1} / ${visiblePhotos.length}`;
@@ -232,6 +290,57 @@
   }
   document.querySelectorAll('.dialog-close').forEach(b=>b.addEventListener('click',closeDialogs));
   document.querySelectorAll('.dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeDialogs();}));
+
+  // 사진 확대·이동·스와이프: 한 손가락 넘기기, 두 손가락 확대, 두 번 탭/버튼으로 확대
+  const stage=$('photo-stage');
+  const zoom={scale:1,x:0,y:0};
+  const pointers=new Map();
+  let gesture=null, lastTap=0;
+  function applyZoom(animate){
+    const img=$('photo-large');
+    const maxX=Math.max(0,(img.offsetWidth*zoom.scale-stage.clientWidth)/2), maxY=Math.max(0,(img.offsetHeight*zoom.scale-stage.clientHeight)/2);
+    if(zoom.scale>1){zoom.x=Math.min(maxX,Math.max(-maxX,zoom.x));zoom.y=Math.min(maxY,Math.max(-maxY,zoom.y));}
+    img.style.transition=animate?'transform .25s ease':'none';
+    img.style.transform='translate('+zoom.x+'px,'+zoom.y+'px) scale('+zoom.scale+')';
+    const on=zoom.scale>1;stage.classList.toggle('zoomed',on);
+    $('photo-zoom').setAttribute('aria-pressed',String(on));$('photo-zoom').setAttribute('aria-label',on?'원래 크기로':'사진 확대');
+  }
+  function resetZoom(animate){zoom.scale=1;zoom.x=0;zoom.y=0;applyZoom(animate);}
+  function toggleZoom(){if(zoom.scale>1)resetZoom(true);else{zoom.scale=2.5;applyZoom(true);}}
+  const spread=()=>{const p=Array.from(pointers.values());return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);};
+  $('photo-zoom').addEventListener('click',toggleZoom);
+  stage.addEventListener('pointerdown',(e)=>{
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{stage.setPointerCapture(e.pointerId);}catch(err){}
+    if(pointers.size===2)gesture={type:'pinch',start:spread(),scale:zoom.scale};
+    else if(pointers.size===1)gesture={type:zoom.scale>1?'pan':'swipe',x:e.clientX,y:e.clientY,ox:zoom.x,oy:zoom.y,onImage:e.target===$('photo-large')};
+  });
+  stage.addEventListener('pointermove',(e)=>{
+    if(!pointers.has(e.pointerId)||!gesture)return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(gesture.type==='pinch'&&pointers.size===2){zoom.scale=Math.min(4,Math.max(1,gesture.scale*spread()/gesture.start));applyZoom();}
+    else if(gesture.type==='pan'){zoom.x=gesture.ox+e.clientX-gesture.x;zoom.y=gesture.oy+e.clientY-gesture.y;applyZoom();}
+    else if(gesture.type==='swipe'&&visiblePhotos.length>1){zoom.x=e.clientX-gesture.x;applyZoom();}
+  });
+  function endPointer(e){
+    if(!pointers.delete(e.pointerId)||!gesture)return;
+    const g=gesture;
+    if(g.type==='pinch'){gesture=null;if(zoom.scale<1.05)resetZoom(true);return;}
+    if(pointers.size)return;
+    gesture=null;
+    const dx=e.clientX-g.x,dy=e.clientY-g.y,moved=Math.hypot(dx,dy);
+    if(e.type==='pointercancel'){if(g.type==='swipe')resetZoom(true);return;}
+    if(moved<10){
+      if(!g.onImage){closeDialogs();return;}
+      const now=Date.now();if(now-lastTap<320){lastTap=0;toggleZoom();}else{lastTap=now;if(g.type==='swipe')resetZoom();}
+      return;
+    }
+    if(g.type==='swipe'){
+      if(visiblePhotos.length>1&&Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)){photoIndex+=dx<0?1:-1;renderPhoto();}
+      else resetZoom(true);
+    }
+  }
+  stage.addEventListener('pointerup',endPointer);stage.addEventListener('pointercancel',endPointer);
   $('photo-prev').addEventListener('click',()=>{photoIndex--;renderPhoto();});
   $('photo-next').addEventListener('click',()=>{photoIndex++;renderPhoto();});
   document.addEventListener('keydown',(e)=>{
@@ -246,14 +355,13 @@
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
     }
   });
-  const navLinks=[...document.querySelectorAll('.nav-links a')];
-  navLinks.forEach(a=>a.addEventListener('click',()=>{navLinks.forEach(n=>n.classList.remove('active'));a.classList.add('active');}));
   async function start(){
     try{
       const res=await fetch('/.netlify/functions/content',{cache:'no-store'});
       if(res.ok){const obj=await res.json();if(obj&&obj.site&&Array.isArray(obj.videos))content=obj;}
     }catch(e){ /* 배포 전 로컬 미리보기는 원본 데이터 표시 */ }
     loadSite();drawVideos();drawGallery();
+    document.dispatchEvent(new CustomEvent('joil:content')); // 화면 효과(home.js)에 그리기 완료를 알림
   }
   start();
 })();
